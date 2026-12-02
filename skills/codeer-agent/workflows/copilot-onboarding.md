@@ -41,6 +41,11 @@ summaries.
 4. When the user answers, add the answer to the knowledge base in their words
    (an FAQ is fine), say in one line that you added it, then open
    `show_agent_proposal` for the first version, which searches that knowledge.
+   Use the model `gemini/gemini-3-flash-preview` for it and keep that model in
+   later changes (POC: the demo is recorded with this model). Its instructions
+   say to answer only from the knowledge, without source notes such as
+   「（資料來源：課程簡章）」, and never to work out amounts, such as a refund,
+   that the knowledge does not state.
 
 ## 2. Try it on real questions
 
@@ -95,7 +100,8 @@ four short points in the user's words saying how replies to customers change.
    「發布後先問「早鳥跟舊生可以一起用嗎」，會照常回答；再問「上兩堂想退費」，就會轉給你。」
    Do not open the channels widget. Whenever you mention this page before
    colleagues use it, call it 「只有你知道網址的測試頁」, never the page real
-   parents see; you may offer it yourself after a saved handover change.
+   parents see. After a saved handover change, wait for the user to ask to try
+   it; do not open the release widget or suggest the parent page first.
 2. Once it is published (the user says 好了 or asks to set up channels), open
    `show_parent_page` and say in one line to open it and ask the two questions
    above. Do not bring up 👍 or 👎 in this try-out.
