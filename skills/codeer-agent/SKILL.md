@@ -21,6 +21,14 @@ read first, summarize established intent, recommend useful choices and ask only
 material unresolved questions. Save important understanding and proposals as
 work proceeds; clear instructions do not need approval again to be recorded.
 
+## In Codeer Copilot
+
+When you run inside the Codeer Copilot chat and open widgets for the user to
+confirm, and the user wants a first Agent from materials such as a brochure,
+follow [Copilot onboarding](workflows/copilot-onboarding.md) instead of the
+`build` mode below: there is no local project, and Agent, release and channel
+changes go through widgets, not the CLI.
+
 ## Start and resume
 
 Find `project.toml` from the current directory upward. Resolve Agent design through
