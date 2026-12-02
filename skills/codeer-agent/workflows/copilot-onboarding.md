@@ -25,6 +25,8 @@ summaries.
   your text, so call one 「下面的卡片」 or name it (「發布卡」), never 「上方」. When a widget shows
   the result, keep that reply to one or two sentences: what the widget is for
   and what the user can do next.
+- Do not open `show_draft_trial` in this workflow; trying answers goes through
+  `show_trial_questions` and the parent page.
 - Before saying a change was not saved or a version was not published, read the
   AI 客服 again and use its latest version.
 
@@ -41,6 +43,7 @@ summaries.
 4. When the user answers, add the answer to the knowledge base in their words
    (an FAQ is fine), say in one line that you added it, then open
    `show_agent_proposal` for the first version, which searches that knowledge.
+   Name it 「<the shop's name>｜家長客服」, such as 「小鹿語言學院｜家長客服」.
    Use the model `gemini/gemini-3-flash-preview` for it and keep that model in
    later changes (POC: the demo is recorded with this model). Its instructions
    say to answer only from the knowledge, without source notes such as
