@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, List, Optional
 
-from ._validate import validate_human_handoff, validate_suggested_questions, validate_unified_tools
+from ._validate import validate_human_handoff, validate_skills, validate_suggested_questions, validate_unified_tools
 from .client import CodeerClient
 
 
@@ -37,6 +37,7 @@ def create(
     primary_object_ids: Optional[List[int]] = None,
     attachment_ids: Optional[List[str]] = None,
     human_handoff: Optional[dict[str, Any]] = None,
+    skills: Optional[List[str]] = None,
 ) -> dict:
     validated_tools = validate_unified_tools(unified_tools)
     validated_handoff = validate_human_handoff(human_handoff)
@@ -57,6 +58,8 @@ def create(
         body["llm_model_settings"] = llm_model_settings
     if validated_handoff is not None:
         body["human_handoff"] = validated_handoff
+    if skills is not None:
+        body["skills"] = validate_skills(skills)
     return client.post("/external/agents", json=body)
 
 
@@ -76,6 +79,7 @@ def update(
     primary_object_ids: Optional[List[int]] = None,
     attachment_ids: Optional[List[str]] = None,
     human_handoff: Optional[dict[str, Any]] = None,
+    skills: Optional[List[str]] = None,
 ) -> dict:
     """PATCH replaces settings and creates a draft; unified_tools is the full list."""
     validated_tools = validate_unified_tools(unified_tools)
@@ -98,7 +102,21 @@ def update(
         body["llm_model_settings"] = llm_model_settings
     if validated_handoff is not None:
         body["human_handoff"] = validated_handoff
+    # Omitted keeps the Agent's skills; a skill it keeps stays at its version.
+    if skills is not None:
+        body["skills"] = validate_skills(skills)
     return client.patch(f"/external/agents/{agent_id}", json=body)
+
+
+def list_skills(client: CodeerClient) -> list[dict]:
+    """Built-in skills an Agent can enable, each with the version a newly enabled skill uses."""
+    return client.get("/external/agents/skills")
+
+
+def skill_ids(agent: dict) -> list[str]:
+    """IDs of the built-in skills an Agent or version enables, from its meta."""
+    meta = agent.get("meta") if isinstance(agent.get("meta"), dict) else {}
+    return sorted(skill["id"] for skill in meta.get("skills") or [] if isinstance(skill, dict) and skill.get("id"))
 
 
 def get(client: CodeerClient, agent_id: str) -> dict:

@@ -7,7 +7,7 @@ from typing import Optional
 
 from .. import agents as agents_mod
 from .._http_contracts import validate_http_input_contracts
-from .._validate import validate_human_handoff, validate_suggested_questions, validate_unified_tools
+from .._validate import validate_human_handoff, validate_skills, validate_suggested_questions, validate_unified_tools
 from ..client import CodeerClient
 from ._util import log, print_json, strip_noisy_fields, truncate, write_json
 
@@ -84,6 +84,10 @@ def register(subparsers):
     p.add_argument("--out", default=None,
                    help="Write stripped full agent config to this file.")
     p.set_defaults(func=run_get)
+
+    # codeer agent skills
+    p = sub.add_parser("skills", help="List built-in skills an Agent can enable with the skills field")
+    p.set_defaults(func=run_skills)
 
     # codeer agent apply --payload agent.json
     p = sub.add_parser("apply", help="Create or update agent from JSON payload; run --dry-run first")
@@ -181,6 +185,7 @@ def _agent_summary(agent: dict, *, full: bool = False) -> dict:
         "updated_at": agent.get("updated_at"),
         "tool_count": len(tools),
         "human_handoff_enabled": bool(human_handoff.get("enabled")),
+        "skills": agents_mod.skill_ids(agent),
         "system_prompt_chars": len(agent.get("system_prompt") or ""),
     }
     if "version_number" in agent:
@@ -284,6 +289,11 @@ def run_get(args, client) -> int:
     return 0
 
 
+def run_skills(args, client) -> int:
+    print_json(agents_mod.list_skills(client))
+    return 0
+
+
 def run_apply(args, client) -> int:
     project = getattr(args, "project", None)
     if project:
@@ -307,6 +317,7 @@ def run_apply(args, client) -> int:
         validated_tools = validate_unified_tools(body.get("unified_tools") or [])
         validated_handoff = validate_human_handoff(body.get("human_handoff"))
         validate_suggested_questions(body.get("suggested_questions"))
+        skills = validate_skills(body["skills"]) if "skills" in body else None
     except ValueError as exc:
         log(f"error: invalid agent payload: {exc}")
         return 2
@@ -341,6 +352,7 @@ def run_apply(args, client) -> int:
                 "idle_timeout_minutes": (validated_handoff or {}).get("idle_timeout_minutes"),
                 "instructions_chars": len((validated_handoff or {}).get("handoff_instructions") or ""),
             },
+            "skills": skills if skills is not None else "unchanged",
             "version_note": args.note if args.agent_id else None,
             "would_write_server_state": True,
             "next_step": "Review this summary, then rerun without --dry-run after approval.",
@@ -369,6 +381,7 @@ def run_apply(args, client) -> int:
             primary_object_ids=body.get("primary_object_ids") or [],
             attachment_ids=body.get("attachment_ids") or [],
             human_handoff=validated_handoff,
+            skills=skills,
             **model_settings_kwargs,
         )
         agent_id = args.agent_id
@@ -389,6 +402,7 @@ def run_apply(args, client) -> int:
             primary_object_ids=body.get("primary_object_ids") or [],
             attachment_ids=body.get("attachment_ids") or [],
             human_handoff=validated_handoff,
+            skills=skills,
             **model_settings_kwargs,
         )
         agent_id = agent["id"]

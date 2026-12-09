@@ -114,6 +114,11 @@ def agent_schema() -> dict[str, Any]:
         },
         "response_mode": {"type": "string", "description": "Applied only when updating an existing Agent."},
         "output_presentation_policy": {"type": "object", "description": "Applied only when updating an existing Agent."},
+        "skills": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Built-in skill IDs the Agent uses, from `codeer agent skills`. Omit to keep the current skills.",
+        },
     }
     assert set(properties) == set(FIELDS), "agent schema drifted from project_agent.FIELDS"
     return {

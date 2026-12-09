@@ -192,6 +192,11 @@ writes the complete server response while keeping stdout compact.
 available in evaluation runs and live published-agent conversations with a
 non-empty `external_user_id`; internal editor Live Test does not activate it.
 
+List the built-in skills with `codeer agent skills`. `codeer agent apply`
+turns them on and off with the complete list of skill IDs, such as
+`{"skills": ["pptx"]}`; `[]` turns all off and omitting `skills` keeps them.
+A kept skill stays at its version; a newly enabled one uses the newest.
+
 ## `codeer kb export`
 
 Export one file directly from the content endpoint:

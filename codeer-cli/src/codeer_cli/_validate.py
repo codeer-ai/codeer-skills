@@ -191,3 +191,10 @@ def _validate_form_schema(schema: Any, prefix: str) -> None:
                 raise ToolValidationError(
                     f"{fp}: type={ftype!r} requires non-empty options=[{{value,label}}]."
                 )
+
+
+def validate_skills(skills: Any) -> list[str]:
+    """Built-in skill IDs, such as pptx; `codeer agent skills` lists them. The server rejects unknown IDs."""
+    if not isinstance(skills, list) or not all(isinstance(skill, str) and skill.strip() for skill in skills):
+        raise ValueError("skills must be a list of skill IDs, such as [\"pptx\"].")
+    return list(dict.fromkeys(skill.strip() for skill in skills))
