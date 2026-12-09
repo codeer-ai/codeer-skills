@@ -1,6 +1,6 @@
 """Agent-specific project import and sync over existing external APIs."""
 from . import agents
-from ._validate import validate_human_handoff, validate_suggested_questions, validate_unified_tools
+from ._validate import validate_human_handoff, validate_skills, validate_suggested_questions, validate_unified_tools
 from .project import ProjectError, fingerprint, now, read_json, save_json, scope_matches
 from copy import deepcopy
 
@@ -9,7 +9,7 @@ from .sync import apply_change, plan_change, reconcile_entry
 
 FIELDS = ("name", "system_prompt", "unified_tools", "primary_object_ids", "attachment_ids",
           "use_search", "suggested_questions", "description", "llm_model", "llm_model_settings", "human_handoff",
-          "response_mode", "output_presentation_policy")
+          "response_mode", "output_presentation_policy", "skills")
 
 
 def writable(snapshot):
@@ -18,6 +18,8 @@ def writable(snapshot):
     for key in ("human_handoff", "response_mode", "output_presentation_policy"):
         if key not in result and key in meta:
             result[key] = meta[key]
+    if "skills" not in result and isinstance(meta.get("skills"), list):
+        result["skills"] = agents.skill_ids(snapshot)
     if "attachment_ids" not in result and isinstance(snapshot.get("attachments"), list):
         result["attachment_ids"] = [a["id"] for a in snapshot["attachments"]]
     if "primary_object_ids" not in result and "version_number" in snapshot:
@@ -32,6 +34,8 @@ def canonical(settings):
         result["human_handoff"] = validate_human_handoff(result["human_handoff"])
     if isinstance(result.get("output_presentation_policy"), dict):
         result["output_presentation_policy"] = {"enable_output_presentations": False, "allowed_presentation_kinds": [], "max_items_by_kind": {}, "when_to_use_by_kind": {}, **result["output_presentation_policy"]}
+    if isinstance(result.get("skills"), list):
+        result["skills"] = sorted(validate_skills(result["skills"]))
     if isinstance(result.get("llm_model_settings"), dict):
         result["llm_model_settings"] = {model: {k: v for k, v in values.items() if v is not None} for model, values in result["llm_model_settings"].items()}
     if "unified_tools" in result:
@@ -184,6 +188,8 @@ def preview(project, client, remove_tools=None, note=""):
     validate_unified_tools(payload.get("unified_tools"))
     validate_human_handoff(payload.get("human_handoff"))
     validate_suggested_questions(payload.get("suggested_questions"))
+    if "skills" in payload:
+        validate_skills(payload["skills"])
     # Removing a tool from a full list needs explicit, reviewable removal intent.
     before = {t.get("id") for t in remote.get("unified_tools", []) if t.get("id")}
     after = {t.get("id") for t in payload.get("unified_tools", []) if t.get("id")}

@@ -77,6 +77,11 @@ only exposes the handoff tool to an external conversation with a non-empty
 `external_user_id`, or to an evaluation run. Internal editor Live Test does not
 activate human mode.
 
+`skills` is the complete list of built-in skill IDs the Agent uses, such as
+`["pptx"]`; omit it on update to keep the current skills. `GET
+/external/agents/skills` lists the skills and the version a newly enabled skill
+uses.
+
 ## Stage 2 — Knowledge bases
 
 Base path: `/organizations/{org_id}/workspaces/{ws_id}/knowledge_bases`

@@ -492,6 +492,22 @@ becomes available in live published-agent conversations with a non-empty
 `external_user_id`; editor Live Test conversations are internal and cannot
 activate human mode.
 
+## Agent skills
+
+`codeer agent skills` lists the built-in skills an Agent can enable, such as
+`pptx` for making slide decks, each with the version a newly enabled skill uses.
+`codeer agent apply` accepts the skill IDs the Agent uses after the change:
+
+```json
+{
+  "skills": ["pptx"]
+}
+```
+
+An empty list turns every skill off; leaving `skills` out keeps the Agent's
+current skills. A skill the Agent already uses keeps its version, and a newly
+enabled skill uses the newest. `codeer agent get` shows the enabled skill IDs.
+
 ## HTTP input contracts
 
 `codeer agent apply --payload` and SDK `agents.create` / `agents.update` accept
