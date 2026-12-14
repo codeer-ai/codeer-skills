@@ -66,6 +66,36 @@ directly; initialization is not required for a question. Explain when a requeste
 tracked mutation needs initialization. Before the first server operation run
 `codeer check`; local work does not need auth. See [onboarding](onboarding.md).
 
+## Inside Copilot
+
+In Codeer Copilot the CLI reads everything but may write only knowledge:
+create/rename KB folders, upload files, website crawls and FAQ. Every other
+write (Agent create/update/publish, eval cases/runs/rubrics, releases,
+channels, history sends and any delete) returns 403 "Copilot cannot change
+Agents, tests, releases, channels or delete data". Do not retry it or look for
+another route; open the matching widget so the user confirms the change:
+
+| Change | Widget |
+| --- | --- |
+| Create an Agent or change its draft | `show_agent_proposal` |
+| Add/change test cases, evaluators, rubrics | `show_case_proposal`; run tests from `show_test_cases` |
+| Publish, publish an older version again, unpublish | `show_release_review` |
+| Channels | `show_channels` (read with `list_channels`) |
+| Edit or delete one knowledge file | `read_knowledge_file`, then `show_knowledge_file_edit` / `show_knowledge_file_delete` |
+
+`show_agent_proposal` takes `agent_id` (omit for a new Agent),
+`base_version_number` (the current draft), a `summary`, a `version_note` the user
+can edit, and `changes`: `name`, `description`, `llm_model`,
+`llm_model_settings`, `system_prompt` (`replace` or `replace_section`), `tools`
+(`add`/`update`/`remove`), `human_handoff` (`enabled`, `handoff_instructions`,
+`idle_timeout_minutes`), `skills`, `suggested_questions`, `response_mode`,
+`ai_takeover_greeting`, `output_presentation_policy` and `attachment_ids`.
+`restore_version_number` starts from an older version and saves the result,
+with any `changes`, as a new draft. Collect valid values with the read commands
+in [Agent option discovery](reference/commands.md#agent-option-discovery) first.
+Keep existing tool credentials as read and leave new ones empty: the user types
+them on the widget, never in the chat.
+
 ## Mode routing
 
 Choose from the objective, retaining the requested analysis unit and target. For

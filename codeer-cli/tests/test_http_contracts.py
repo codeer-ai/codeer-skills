@@ -284,6 +284,7 @@ class HttpContractRoundTripTests(unittest.TestCase):
                     "agent_id": "agent-1",
                     "version_number": 1,
                     "status": "draft",
+                    "attachments": [],
                 }
             else:
                 data = self.record

@@ -162,6 +162,15 @@ def redact(project, value):
     return walk(value)
 
 
+CREDENTIAL_HEADERS = ("authorization", "x-api-key", "cookie")
+
+
+def _credential_headers(config):
+    """Credential-bearing entries of the server's ``headers: [{key, value}]`` list."""
+    return [header for header in config.get("headers") or []
+            if isinstance(header, dict) and str(header.get("key", "")).lower() in CREDENTIAL_HEADERS]
+
+
 def logical_remote(project, value):
     result = redact(project, translate(project, value, reverse=True))
     def missing(kind, sid):
@@ -182,9 +191,9 @@ def logical_remote(project, value):
         for key in ("token", "api_key", "username", "password", "header_value"):
             if auth.get(key) and not str(auth[key]).startswith("env:"):
                 auth[key] = missing("secret", auth[key])
-        for key, val in (config.get("headers") or {}).items():
-            if key.lower() in ("authorization", "x-api-key", "cookie") and not str(val).startswith("env:"):
-                config["headers"][key] = missing("secret", val)
+        for header in _credential_headers(config):
+            if not str(header.get("value")).startswith("env:"):
+                header["value"] = missing("secret", header.get("value"))
     return result
 
 
@@ -200,9 +209,8 @@ def check_agent(project, settings):
         for key in ("token", "api_key", "username", "password", "header_value"):
             if auth.get(key) and not str(auth[key]).startswith("env:"):
                 raise ProjectError("HTTP tool credentials must use env:<VARIABLE> references")
-        for key, val in (config.get("headers") or {}).items():
-            if key.lower() in ("authorization", "x-api-key", "cookie") and not str(val).startswith("env:"):
-                raise ProjectError("HTTP credential headers must use env:<VARIABLE> references")
+        if any(not str(header.get("value")).startswith("env:") for header in _credential_headers(config)):
+            raise ProjectError("HTTP credential headers must use env:<VARIABLE> references")
         nodes = tool.get("knowledge_node_ids") or []
         if tool.get("knowledge_node_id"):
             nodes = [*nodes, tool["knowledge_node_id"]]

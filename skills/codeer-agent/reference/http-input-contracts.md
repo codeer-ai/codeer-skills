@@ -86,21 +86,19 @@ The payload-only instructions below describe standalone command behavior.
    inspect them locally without pasting secrets into chat or a review.
 2. Build `agent/settings.json` from current **writable**
    settings. External PATCH is not a nested partial update: supply `name`,
-   `system_prompt`, `use_search`, the complete `unified_tools` list, and all
-   desired contracts. Preserve unrelated tools, auth, headers, query parameters,
-   template values and `draft_policy`; preserve description, suggested questions,
-   model settings, human handoff, attachments and other writable settings.
+   `system_prompt`, the complete `unified_tools` list, and all desired
+   contracts. Preserve unrelated tools, auth, headers, query parameters,
+   template values and `draft_policy`.
    Never submit only a new `type`, the contract fragment above, or one changed tool.
 3. GET is evidence, not a universal ready-to-apply payload. Check current version
    metadata with `codeer agent versions --agent <agent-id>`, then read the needed
    snapshot with `codeer agent get <agent-id> --history <history-id> --out
-   reviews/observations/agent-version.json`. Reconstruct writable `attachment_ids`
-   from the snapshot's `attachments[].id` and any other absent writable fields
-   from current evidence. The CLI's supported top-level fields are name, prompt,
-   tools, search, description, model/model settings, questions, primary object IDs,
-   attachment IDs and handoff. If other existing writable settings need to be
-   sent to preserve behavior (for example a non-default `response_mode`, which
-   apply does not forward), stop before apply and report the unsupported setting.
+   reviews/observations/agent-version.json`. Apply sends every top-level field in
+   `codeer agent schema` that the payload contains. On update it fills omitted
+   `unified_tools`, `use_search`, `suggested_questions`, `attachment_ids`,
+   `primary_object_ids` and `description` from the current Agent (dry-run lists
+   them as `kept_from_current_agent`); other omitted settings keep their current
+   values on the server.
 4. Run `codeer agent apply --agent-id <agent-id> --payload
    agent/settings.json --dry-run`. `http_inputs` shows each
    tool index and generated input key with effective type/format/root restriction

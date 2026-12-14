@@ -54,11 +54,32 @@ need a default agent.
 | `DELETE /agents/{id}` | Delete |
 
 `unified_tools[]` fields: `type` ∈
-{`knowledge_base`, `web_search`, `call_agent`, `image_generation`,
-`request_form`, `payment`, `memory`, `http_request`}, plus type-specific fields
-like `knowledge_node_ids`, `domain`, `agent_id`, `http_request` config.
+{`knowledge_base`, `tabular_data`, `web_search`, `call_agent`,
+`image_generation`, `request_form`, `payment`, `memory`, `http_request`,
+`text2speech`}, plus type-specific fields: `knowledge_node_ids`
+(knowledge_base), `knowledge_node_id` (tabular_data), `domain` (web_search),
+`agent_id`/`version` (call_agent), `image_model` (image_generation, required),
+`custom_form_schema` (request_form), `http_request` and `text2speech` config.
 
 Limits: 10 tools per agent, ≤5 `call_agent`, ≤1 `memory`.
+
+Agent update (`PATCH /external/agents/{id}`) replaces `unified_tools`, `use_search`, `suggested_questions`,
+`attachment_ids`, `primary_object_ids` and `description` even when omitted
+(`use_search` is required). Omitted `response_mode`, `human_handoff`,
+`ai_takeover_greeting`, `output_presentation_policy`, `skills`, `llm_model` and
+`llm_model_settings` keep their current values. Non-project `agent apply`
+therefore fills omitted replaced fields from the current Agent before PATCH.
+
+Read-only option endpoints (workspace from the API key, `{"data": ...}`):
+
+| Method & path | CLI | Purpose |
+| --- | --- | --- |
+| `GET /external/agents/tool-options/text2speech/models` | `agent tts-models` | `[{model_id, name, languages: [{language_code, name}]}]` |
+| `GET /external/agents/tool-options/text2speech/voices` | `agent tts-voices` | `[{voice_id, name, category, description, labels, verified_languages, preview_url}]` |
+| `GET /external/agents/tool-options/availability` | `agent tool-availability` | `{"payment": {"available", "reason"}, "tabular_data": {"available"}}` |
+| `GET /external/agents/templates` | `agent templates` | `[{id, revision, category, title, description}]`, localized `en`/`zh-TW`/`ja` |
+| `GET /external/agents/templates/{template_id}` | `agent templates --id` | Template with its `form` items |
+| `GET /external/agents/{agent_id}/handoff-notifications` | `agent handoff-notifications` | Effective handoff notification setting and workspace destinations, without secrets |
 
 Agent create/update payloads may also include:
 

@@ -102,6 +102,11 @@ class AgentModelSettingsPayloadTests(unittest.TestCase):
         self.assertNotIn("llm_model_settings", client.calls[0][2]["json"])
 
 
+# Values an update keeps for fields the payload omits; the server replaces them otherwise.
+CURRENT = {"unified_tools": [], "use_search": False, "suggested_questions": [], "attachment_ids": [],
+           "primary_object_ids": [], "description": None}
+
+
 class AgentModelSettingsCommandTests(unittest.TestCase):
     def _run_apply(
         self,
@@ -168,6 +173,7 @@ class AgentModelSettingsCommandTests(unittest.TestCase):
                         "list_versions",
                         return_value=history,
                     ),
+                    patch("codeer_cli.project_agent.observe", return_value=({}, CURRENT)),
                 ):
                     status, _ = self._run_apply(payload, agent_id="agent-1")
 
@@ -187,6 +193,7 @@ class AgentModelSettingsCommandTests(unittest.TestCase):
         with (
             patch.object(agent_cmd.agents_mod, "update") as update,
             patch.object(agent_cmd.agents_mod, "list_versions", return_value=history),
+            patch("codeer_cli.project_agent.observe", return_value=({}, CURRENT)),
         ):
             status, _ = self._run_apply(payload, agent_id="agent-1")
 

@@ -132,8 +132,6 @@ def apply_change(project, plan, expected, mutation, readback):
             entry["local_base"] = plan["local"]
             entry.pop("decisions", None)
             from .deployment import compare
-            for field in plan.get("deferred_fields", []):
-                entry.setdefault("decisions", {})[field] = {"local": fingerprint(plan["local"][field]), "remote": fingerprint(actual.get(field)), "time": now()}
             entry.update(tracking_version=1, observed=actual, alignment=compare(entry, plan["local"], actual))
             record_removals(entry, plan)
         entry.update(status=receipt["status"], server_id=server_id)

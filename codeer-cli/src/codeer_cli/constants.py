@@ -37,7 +37,20 @@ FORM_FIELD_TYPES: frozenset[str] = frozenset({
     "radio",
     "checkbox",
     "date",
+    "file",
 })
+
+# ``output_presentation_policy.allowed_presentation_kinds`` values.
+# Source: codeer/conversations/output_component/types.py :: OutputComponentKind
+PRESENTATION_KINDS: tuple[str, ...] = (
+    "citation_list",
+    "card_carousel",
+    "image_gallery",
+    "action_panel",
+    "list_digest",
+    "status_timeline",
+    "location_carousel",
+)
 
 # An agent's ``publish_state``.
 # Source: codeer/agents/types.py :: PublishState

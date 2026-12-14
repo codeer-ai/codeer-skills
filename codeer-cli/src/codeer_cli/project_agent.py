@@ -9,13 +9,13 @@ from .sync import apply_change, plan_change, reconcile_entry
 
 FIELDS = ("name", "system_prompt", "unified_tools", "primary_object_ids", "attachment_ids",
           "use_search", "suggested_questions", "description", "llm_model", "llm_model_settings", "human_handoff",
-          "response_mode", "output_presentation_policy", "skills")
+          "response_mode", "ai_takeover_greeting", "output_presentation_policy", "skills")
 
 
 def writable(snapshot):
     result = {k: snapshot[k] for k in FIELDS if k in snapshot}
     meta = snapshot.get("meta") or {}
-    for key in ("human_handoff", "response_mode", "output_presentation_policy"):
+    for key in ("human_handoff", "response_mode", "ai_takeover_greeting", "output_presentation_policy"):
         if key not in result and key in meta:
             result[key] = meta[key]
     if "skills" not in result and isinstance(meta.get("skills"), list):
@@ -178,11 +178,6 @@ def preview(project, client, remove_tools=None, note=""):
     plan["operator"] = project.preview_identity(client)
     plan["version_note"] = note if agent_id else ""
     payload = plan["payload"]
-    if not agent_id and any(k in payload for k in ("response_mode", "output_presentation_policy")):
-        plan["deferred_fields"] = [k for k in ("response_mode", "output_presentation_policy") if k in payload]
-        for key in plan["deferred_fields"]:
-            payload.pop(key)
-        plan["next_step"] = "After successful create readback, review a second Agent apply for deferred update-only settings"
     if not payload.get("name") or not payload.get("system_prompt"):
         raise ProjectError("Agent requires name and instructions")
     validate_unified_tools(payload.get("unified_tools"))

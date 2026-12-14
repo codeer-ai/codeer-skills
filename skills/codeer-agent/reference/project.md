@@ -197,8 +197,6 @@ with `agent attachment --local-id manual --dry-run`, then the reviewed `--expect
 bytes are downloaded and checked after upload. Unknown upload identity blocks
 retry. KB upload must match its declared directory/glob/local ID. Its new node
 IDs are mapped locally. The API cannot replace existing KB file content in place.
-Create-only API omissions (`response_mode`/output policy) are listed as deferred;
-after create readback, review a second apply without changing portable content.
 
 After clone, map an existing attachment explicitly with `agent attachment
 --local-id manual --remote-id <uuid> --dry-run`, then the matching `--expect`.

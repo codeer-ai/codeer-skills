@@ -89,6 +89,24 @@ def register(subparsers):
     p = sub.add_parser("skills", help="List built-in skills an Agent can enable with the skills field")
     p.set_defaults(func=run_skills)
 
+    p = sub.add_parser("tts-models", help="List text2speech model_id choices and the language_code values each supports")
+    p.add_argument("--out", default=None, help="Write the complete response to this file")
+    p.set_defaults(func=run_tts_models)
+    p = sub.add_parser("tts-voices", help="List the text2speech voice_id choices of this workspace's voice account")
+    p.add_argument("--language", default=None, help="Only voices verified for this language code, such as zh or en")
+    p.add_argument("--out", default=None, help="Write the complete response, including preview URLs, to this file")
+    p.set_defaults(func=run_tts_voices)
+    p = sub.add_parser("tool-availability", help="Whether payment and tabular_data tools can be enabled in this workspace")
+    p.set_defaults(func=run_tool_availability)
+    p = sub.add_parser("templates", help="List Agent templates, or show one template's form with --id")
+    p.add_argument("--id", dest="template_id", default=None, help="Template ID to show in full")
+    p.add_argument("--locale", choices=("en", "zh-TW", "ja"), default="en", help="Language for list titles and descriptions")
+    p.add_argument("--out", default=None, help="Write the complete response to this file")
+    p.set_defaults(func=run_templates)
+    p = sub.add_parser("handoff-notifications", help="Show where an Agent's human-handoff notifications go (read-only)")
+    p.add_argument("--agent", default=None)
+    p.set_defaults(func=run_handoff_notifications, requires_agent=True)
+
     # codeer agent apply --payload agent.json
     p = sub.add_parser("apply", help="Create or update agent from JSON payload; run --dry-run first")
     p.add_argument("--payload", default=None, help="Path to agent payload JSON (project defaults to configured settings)")
@@ -294,6 +312,84 @@ def run_skills(args, client) -> int:
     return 0
 
 
+def run_tts_models(args, client) -> int:
+    result = agents_mod.list_tts_models(client)
+    write_json(args.out, result)
+    print_json([
+        {
+            "model_id": model.get("model_id"),
+            "name": model.get("name"),
+            "language_codes": [lang.get("language_code") for lang in model.get("languages") or []],
+        }
+        for model in result
+    ])
+    return 0
+
+
+def _voice_summary(voice: dict) -> dict:
+    labels = voice.get("labels") or {}
+    languages = voice.get("verified_languages") or []
+    return {
+        "voice_id": voice.get("voice_id"),
+        "name": voice.get("name"),
+        "category": voice.get("category"),
+        "labels": {k: labels[k] for k in ("gender", "age", "accent", "language", "use_case", "descriptive") if labels.get(k)},
+        "languages": sorted({lang.get("language_code") for lang in languages if lang.get("language_code")}),
+        "description": truncate(voice.get("description") or "", 120),
+    }
+
+
+def run_tts_voices(args, client) -> int:
+    result = agents_mod.list_tts_voices(client)
+    write_json(args.out, result)
+    voices = [_voice_summary(voice) for voice in result]
+    if args.language:
+        wanted = args.language.lower()
+        voices = [v for v in voices if any(code.lower().split("-")[0] == wanted.split("-")[0] for code in v["languages"])
+                  or (v["labels"].get("language") or "").lower() == wanted]
+    print_json(voices)
+    return 0
+
+
+def run_tool_availability(args, client) -> int:
+    print_json(agents_mod.tool_availability(client))
+    return 0
+
+
+def _localized(value, locale: str):
+    return value.get(locale) or value.get("en") if isinstance(value, dict) else value
+
+
+def run_templates(args, client) -> int:
+    if args.template_id:
+        result = agents_mod.get_template(client, args.template_id)
+        write_json(args.out, result)
+        print_json(result)
+        return 0
+    result = agents_mod.list_templates(client)
+    write_json(args.out, result)
+    print_json([
+        {
+            "id": template.get("id"),
+            "category": template.get("category"),
+            "title": _localized(template.get("title"), args.locale),
+            "description": _localized(template.get("description"), args.locale),
+        }
+        for template in result
+    ])
+    return 0
+
+
+def run_handoff_notifications(args, client) -> int:
+    print_json(agents_mod.handoff_notifications(client, args.agent))
+    return 0
+
+
+# Agent update replaces these fields even when the request omits them.
+UPDATE_REPLACED_FIELDS = ("unified_tools", "use_search", "suggested_questions", "attachment_ids",
+                          "primary_object_ids", "description")
+
+
 def run_apply(args, client) -> int:
     project = getattr(args, "project", None)
     if project:
@@ -322,7 +418,19 @@ def run_apply(args, client) -> int:
         log(f"error: invalid agent payload: {exc}")
         return 2
 
-    llm_model_settings_provided = "llm_model_settings" in body
+    from ..project_agent import FIELDS, observe
+    from ..project import ProjectError
+    fields = {key: body[key] for key in FIELDS if key in body}
+    if "unified_tools" in body:
+        fields["unified_tools"] = validated_tools
+    if "human_handoff" in body:
+        fields["human_handoff"] = validated_handoff
+    if skills is not None:
+        fields["skills"] = skills
+    if not args.agent_id:
+        fields.setdefault("use_search", False)
+    # PATCH replaces these even when omitted, so omitted ones keep the Agent's current values.
+    kept = [key for key in UPDATE_REPLACED_FIELDS if key not in body] if args.agent_id else []
 
     if args.dry_run:
         operation = "update" if args.agent_id else "create"
@@ -343,9 +451,11 @@ def run_apply(args, client) -> int:
                 for index, tool in enumerate(validated_tools)
                 if tool.get("type") == "http_request"
             ],
-            "use_search": body.get("use_search", False),
+            "sent_fields": sorted(key for key in fields if key not in kept),
+            "kept_from_current_agent": kept,
+            "use_search": fields.get("use_search", "unchanged"),
             "llm_model": body.get("llm_model"),
-            "llm_model_settings_provided": llm_model_settings_provided,
+            "llm_model_settings_provided": "llm_model_settings" in body,
             "llm_model_settings": body.get("llm_model_settings"),
             "human_handoff": {
                 "enabled": bool((validated_handoff or {}).get("enabled")),
@@ -360,51 +470,21 @@ def run_apply(args, client) -> int:
         print_json(result)
         return 0
 
-    model_settings_kwargs = (
-        {"llm_model_settings": body["llm_model_settings"]}
-        if llm_model_settings_provided
-        else {}
-    )
-
     if args.agent_id:
-        body.pop("workspace_id", None)
-        agents_mod.update(
-            client, args.agent_id,
-            name=body["name"],
-            system_prompt=body["system_prompt"],
-            unified_tools=validated_tools,
-            use_search=body.get("use_search", False),
-            version_note=args.note,
-            description=body.get("description"),
-            llm_model=body.get("llm_model"),
-            suggested_questions=body.get("suggested_questions") or [],
-            primary_object_ids=body.get("primary_object_ids") or [],
-            attachment_ids=body.get("attachment_ids") or [],
-            human_handoff=validated_handoff,
-            skills=skills,
-            **model_settings_kwargs,
-        )
+        if kept:
+            try:
+                current = observe(client, args.agent_id)[1]
+            except ProjectError as exc:
+                log(f"error: cannot read current values of {', '.join(kept)} to keep them: {exc}")
+                return 2
+            fields.update({key: current[key] for key in kept if key in current})
+        agents_mod.update(client, args.agent_id, version_note=args.note, **fields)
         agent_id = args.agent_id
         log(f"PATCH /agents/{agent_id} ok")
     else:
         if not body.get("workspace_id"):
             body["workspace_id"] = client.resolve_scope()[0]
-        agent = agents_mod.create(
-            client,
-            workspace_id=body["workspace_id"],
-            name=body["name"],
-            system_prompt=body["system_prompt"],
-            unified_tools=validated_tools,
-            use_search=body.get("use_search", False),
-            description=body.get("description"),
-            llm_model=body.get("llm_model"),
-            suggested_questions=body.get("suggested_questions") or [],
-            primary_object_ids=body.get("primary_object_ids") or [],
-            attachment_ids=body.get("attachment_ids") or [],
-            human_handoff=validated_handoff,
-            skills=skills,
-            **model_settings_kwargs,
-        )
+        agent = agents_mod.create(client, workspace_id=body["workspace_id"], **fields)
         agent_id = agent["id"]
         log(f"POST /agents ok, id={agent_id}")
 
