@@ -508,6 +508,25 @@ An empty list turns every skill off; leaving `skills` out keeps the Agent's
 current skills. A skill the Agent already uses keeps its version, and a newly
 enabled skill uses the newest. `codeer agent get` shows the enabled skill IDs.
 
+## Agent option discovery
+
+Read-only commands list the values the web UI offers for Agent settings:
+
+```bash
+codeer model list --type image          # image_generation image_model (required)
+codeer agent tts-voices --language en   # text2speech voice_id choices
+codeer agent tts-models                 # text2speech model_id and language_code values
+codeer agent tool-availability          # whether payment and tabular_data tools can be enabled
+codeer agent templates [--id <template-id>] [--locale en|zh-TW|ja]
+codeer agent handoff-notifications --agent <agent-id>
+```
+
+Outside a project, `codeer agent apply --agent-id` sends every field of
+`codeer agent schema` that the payload contains. Fields the server would clear
+when omitted (`unified_tools`, `use_search`, `suggested_questions`,
+`attachment_ids`, `primary_object_ids`, `description`) are filled from the
+current Agent; the dry-run lists them as `kept_from_current_agent`.
+
 ## HTTP input contracts
 
 `codeer agent apply --payload` and SDK `agents.create` / `agents.update` accept

@@ -15,6 +15,7 @@ from .constants import (
     MAX_CALL_AGENT_TOOLS,
     MAX_MEMORY_TOOLS,
     MAX_TOOLS_PER_AGENT,
+    PRESENTATION_KINDS,
     REQUIRED_FORM_FIELD_KEYS,
     UNIFIED_TOOL_TYPES,
 )
@@ -74,7 +75,20 @@ def _tool_schema() -> dict[str, Any]:
             "http_request": {
                 "type": "object",
                 "required": ["method", "url_template"],
-                "description": "Credentials and credential headers must be env:<VARIABLE> references.",
+                "description": (
+                    "HTTPS url_template; headers and query_params are [{key, value}] lists. "
+                    "Credentials and credential headers must be env:<VARIABLE> references."
+                ),
+            },
+            "image_model": {
+                "type": "string",
+                "minLength": 1,
+                "description": "image_generation only, required. A model_id from `codeer model list --type image`.",
+            },
+            "text2speech": {
+                "type": "object",
+                "required": ["voice_id"],
+                "description": "text2speech only. voice_id from `codeer agent tts-voices`; model_id from `codeer agent tts-models`.",
             },
         },
         "allOf": [
@@ -82,6 +96,8 @@ def _tool_schema() -> dict[str, Any]:
             requires("tabular_data", "knowledge_node_id"),
             requires("request_form", "custom_form_schema"),
             requires("http_request", "http_request"),
+            requires("image_generation", "image_model"),
+            requires("text2speech", "text2speech"),
         ],
     }
 
@@ -97,7 +113,20 @@ def agent_schema() -> dict[str, Any]:
         },
         "description": {"type": ["string", "null"]},
         "llm_model": {"type": "string", "description": "A model_id from `codeer model list --type text`."},
-        "llm_model_settings": {"type": "object", "description": "Keyed by model_id."},
+        "llm_model_settings": {
+            "type": "object",
+            "description": "Keyed by model_id. Set temperature or top_p, not both.",
+            "additionalProperties": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "temperature": {"type": "number", "minimum": 0, "maximum": 2},
+                    "top_p": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                    "max_tokens": {"type": "integer", "minimum": 1},
+                    "thinking": {"enum": ["minimal", "low", "medium", "high", "xhigh"]},
+                },
+            },
+        },
         "unified_tools": {"type": "array", "maxItems": MAX_TOOLS_PER_AGENT, "items": _tool_schema()},
         "attachment_ids": {"type": "array", "items": {"type": "string", "pattern": "^attachment:"}},
         "primary_object_ids": {"type": "array", "items": {"type": "string", "pattern": "^env:"}},
@@ -112,8 +141,25 @@ def agent_schema() -> dict[str, Any]:
                 "handoff_instructions": {"type": "string"},
             },
         },
-        "response_mode": {"type": "string", "description": "Applied only when updating an existing Agent."},
-        "output_presentation_policy": {"type": "object", "description": "Applied only when updating an existing Agent."},
+        "response_mode": {
+            "enum": ["ai", "human_only"],
+            "description": "ai: the Agent answers. human_only: only people reply; the Agent never answers.",
+        },
+        "ai_takeover_greeting": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Message sent when the AI takes a conversation back from a person; empty sends none.",
+        },
+        "output_presentation_policy": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "enable_output_presentations": {"type": "boolean"},
+                "allowed_presentation_kinds": {"type": "array", "items": {"enum": list(PRESENTATION_KINDS)}},
+                "max_items_by_kind": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+                "when_to_use_by_kind": {"type": "object", "additionalProperties": {"type": "string", "maxLength": 800}},
+            },
+        },
         "skills": {
             "type": "array",
             "items": {"type": "string"},

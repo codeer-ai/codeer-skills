@@ -133,6 +133,11 @@ def _validate_single_tool(tool: dict[str, Any], index: int) -> None:
     elif tool_type == "tabular_data":
         if not isinstance(tool.get("knowledge_node_id"), str) or not tool["knowledge_node_id"].strip():
             raise ToolValidationError(f"{prefix}: tabular_data tool requires one non-empty knowledge_node_id.")
+    elif tool_type == "image_generation":
+        if not isinstance(tool.get("image_model"), str) or not tool["image_model"].strip():
+            raise ToolValidationError(
+                f"{prefix}: image_generation tool requires image_model; list choices with `codeer model list --type image`."
+            )
     elif tool_type == "call_agent":
         if not tool.get("agent_id"):
             raise ToolValidationError(f"{prefix}: call_agent tool requires agent_id.")

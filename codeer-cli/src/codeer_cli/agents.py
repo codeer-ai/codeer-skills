@@ -38,6 +38,9 @@ def create(
     attachment_ids: Optional[List[str]] = None,
     human_handoff: Optional[dict[str, Any]] = None,
     skills: Optional[List[str]] = None,
+    response_mode: Optional[str] = None,
+    ai_takeover_greeting: Optional[str] = None,
+    output_presentation_policy: Optional[dict[str, Any]] = None,
 ) -> dict:
     validated_tools = validate_unified_tools(unified_tools)
     validated_handoff = validate_human_handoff(human_handoff)
@@ -60,6 +63,7 @@ def create(
         body["human_handoff"] = validated_handoff
     if skills is not None:
         body["skills"] = validate_skills(skills)
+    _add_optional_meta(body, response_mode, ai_takeover_greeting, output_presentation_policy)
     return client.post("/external/agents", json=body)
 
 
@@ -80,6 +84,9 @@ def update(
     attachment_ids: Optional[List[str]] = None,
     human_handoff: Optional[dict[str, Any]] = None,
     skills: Optional[List[str]] = None,
+    response_mode: Optional[str] = None,
+    ai_takeover_greeting: Optional[str] = None,
+    output_presentation_policy: Optional[dict[str, Any]] = None,
 ) -> dict:
     """PATCH replaces settings and creates a draft; unified_tools is the full list."""
     validated_tools = validate_unified_tools(unified_tools)
@@ -105,7 +112,16 @@ def update(
     # Omitted keeps the Agent's skills; a skill it keeps stays at its version.
     if skills is not None:
         body["skills"] = validate_skills(skills)
+    _add_optional_meta(body, response_mode, ai_takeover_greeting, output_presentation_policy)
     return client.patch(f"/external/agents/{agent_id}", json=body)
+
+
+def _add_optional_meta(body: dict[str, Any], response_mode, ai_takeover_greeting, output_presentation_policy) -> None:
+    """Omitted keeps the Agent's current value on update; the server default on create."""
+    for key, value in (("response_mode", response_mode), ("ai_takeover_greeting", ai_takeover_greeting),
+                       ("output_presentation_policy", output_presentation_policy)):
+        if value is not None:
+            body[key] = value
 
 
 def list_skills(client: CodeerClient) -> list[dict]:
@@ -201,3 +217,31 @@ def check_impact(client: CodeerClient, agent_id: str) -> dict:
 def publish_version(client: CodeerClient, agent_id: str, history_id: str) -> dict:
     """Promote one AgentHistory version to the published runtime version."""
     return client.post(f"/external/agents/{agent_id}/versions/{history_id}:publish", json={})
+
+
+def list_tts_models(client: CodeerClient) -> list[dict]:
+    """ElevenLabs models (and their languages) a text2speech tool can use."""
+    return client.get("/external/agents/tool-options/text2speech/models")
+
+
+def list_tts_voices(client: CodeerClient) -> list[dict]:
+    """Voices of the workspace's ElevenLabs account; a text2speech voice_id must be one of them."""
+    return client.get("/external/agents/tool-options/text2speech/voices")
+
+
+def tool_availability(client: CodeerClient) -> dict:
+    """Whether payment and tabular_data tools can be enabled in this workspace."""
+    return client.get("/external/agents/tool-options/availability")
+
+
+def list_templates(client: CodeerClient) -> list[dict]:
+    return client.get("/external/agents/templates")
+
+
+def get_template(client: CodeerClient, template_id: str) -> dict:
+    return client.get(f"/external/agents/templates/{template_id}")
+
+
+def handoff_notifications(client: CodeerClient, agent_id: str) -> dict:
+    """The Agent's effective handoff notification setting and the workspace destinations."""
+    return client.get(f"/external/agents/{agent_id}/handoff-notifications")
