@@ -80,6 +80,11 @@ passed status comes from exact run evidence, never a hand-written score table.
 | `codeer agent diff` | Show diff between versions |
 | `codeer agent versions` | List version metadata; use `get --history` for snapshot content |
 | `codeer agent impact` | Check downstream agents affected by this agent |
+| `codeer agent skills` | List built-in skill IDs for the `skills` field |
+| `codeer agent tts-models` / `tts-voices` | List text2speech `model_id`/`language_code` and `voice_id` choices |
+| `codeer agent tool-availability` | Whether `payment` and `tabular_data` tools can be enabled here |
+| `codeer agent templates` | List Agent templates; `--id` shows one template's form |
+| `codeer agent handoff-notifications --agent <id>` | Where the Agent's human-handoff notifications go |
 | `codeer agent publish` | Publish an approved agent version |
 | `codeer kb list` | List knowledge bases in workspace |
 | `codeer kb export` | Export available KB file snapshot contents to local Markdown files |
@@ -196,6 +201,35 @@ List the built-in skills with `codeer agent skills`. `codeer agent apply`
 turns them on and off with the complete list of skill IDs, such as
 `{"skills": ["pptx"]}`; `[]` turns all off and omitting `skills` keeps them.
 A kept skill stays at its version; a newly enabled one uses the newest.
+
+## Agent option discovery
+
+These reads list the values the web UI offers, so a payload uses real choices
+(see [tool fields](concepts.md#available-agent-tools)):
+
+```bash
+codeer model list --type image       # image_generation image_model
+codeer agent tts-voices --language zh # text2speech voice_id, with gender/accent/language labels
+codeer agent tts-models              # text2speech model_id and its language_code values
+codeer agent tool-availability       # {"payment": {"available", "reason"}, "tabular_data": {"available"}}
+codeer agent templates --locale zh-TW
+codeer agent templates --id <template-id>
+codeer agent handoff-notifications --agent <agent-id>
+```
+
+`tts-voices` prints `voice_id`, name, category, labels and verified language
+codes; `--out` keeps the complete response including preview URLs. Only these
+voices can speak; the server refuses to save another `voice_id`. When the
+voice service is not configured these commands return an error; report it
+instead of inventing IDs. `handoff-notifications` shows the Agent's effective
+setting and the workspace's destinations without secrets; changing them is done
+in the web UI.
+
+Outside a project, `agent apply --agent-id` sends every `codeer agent schema`
+field the payload contains. It fills omitted fields the server would otherwise
+clear (`unified_tools`, `use_search`, `suggested_questions`, `attachment_ids`,
+`primary_object_ids`, `description`) from the current Agent; other omitted
+settings stay as they are.
 
 ## `codeer kb export`
 

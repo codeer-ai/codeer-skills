@@ -152,15 +152,14 @@ An agent maintains a version history via **AgentHistory** records.
 
 | Status | Meaning |
 | --- | --- |
-| **DRAFT** | Working version, not yet live. Created by `codeer agent apply`. |
+| **DRAFT** | Not live. Created by `codeer agent apply`; a previously published version also returns to DRAFT. |
 | **PUBLISHED** | Currently live across all channels. One published version at a time. |
-| **ARCHIVED** | Previously published, preserved for rollback. |
 
 ### Key behaviors
 
 - `codeer agent apply` always creates a new DRAFT (auto-forks from current state)
-- Publishing promotes a DRAFT to PUBLISHED; the previous published version becomes ARCHIVED
-- Rollback re-publishes an ARCHIVED version (non-destructive; nothing is deleted)
+- Publishing makes one version PUBLISHED and resets the previously published version to DRAFT
+- Rollback publishes the older version again (non-destructive; nothing is deleted)
 - Each version stores: system prompt, tools config, KB attachments, LLM model settings, human-handoff config, version note
 
 ### Eval and versions
@@ -187,6 +186,75 @@ Each agent can have up to 10 tool instances (max 5 Call Agent, max 1 Memory).
 | **HTTP Request** | Send/fetch data from external APIs |
 | **Payment** | Request approved payments before proceeding |
 | **Memory** | Remember stable user preferences across conversations |
+| **Tabular Data** | Query one spreadsheet (CSV/XLSX or Google Sheet) |
+| **Text to Speech** | Speak replies with an ElevenLabs voice |
+
+The `unified_tools[].type` values are `knowledge_base`, `web_search`,
+`image_generation`, `call_agent`, `request_form`, `http_request`, `payment`,
+`memory`, `tabular_data` and `text2speech`. Every tool has `id`, `type`,
+optional `name` and `invocation_instruction`; the type-specific fields follow.
+
+| Type | Fields |
+| --- | --- |
+| `knowledge_base` | `knowledge_node_ids`: KB **file** node IDs, not folders. |
+| `tabular_data` | `knowledge_node_id`: one READY CSV/XLSX/Google Sheet file node. Available only when `codeer agent tool-availability` reports `tabular_data.available`. |
+| `web_search` | Optional `domain`: comma-separated hosts or http(s) URLs, such as `docs.example.com, example.org`; empty searches the whole web. |
+| `image_generation` | `image_model` (required): a `model_id` from `codeer model list --type image`, never a text model. |
+| `call_agent` | `agent_id` of a basic Agent in the same workspace, `description` of what it does, optional `version` (a version number; `null` calls whichever version is published). |
+| `request_form` | `custom_form_schema` with `id`, `title`, `fields[]`. |
+| `http_request` | `http_request` config, below. |
+| `payment` | No type-specific fields. Available only when `codeer agent tool-availability` reports `payment.available`; `reason` says why not. |
+| `memory` | No type-specific fields. |
+| `text2speech` | `text2speech`: `voice_id`, `model_id`, optional `language_code`, `output_format`, below. |
+
+#### Text to speech
+
+`voice_id` must be a `voice_id` from `codeer agent tts-voices`: only voices of
+the workspace's voice account can speak, and saving an unknown one is refused.
+`model_id` (default `eleven_multilingual_v2`) comes from `codeer agent
+tts-models`; `language_code` is optional; use one that model lists.
+`output_format` defaults to `mp3_44100_128` (prefixes mp3, pcm, opus, ulaw, alaw).
+
+#### HTTP request
+
+`http_request` has `method` (GET/POST/PUT/PATCH/DELETE/HEAD), `url_template`,
+`headers` and `query_params` as lists of `{"key", "value"}`, `body.template`
+with `{{placeholder}}` inputs (see [HTTP input contracts](http-input-contracts.md))
+and `auth`:
+
+| `auth.type` | Required fields |
+| --- | --- |
+| `none` | — |
+| `bearer` | `token` |
+| `apiKey` | `api_key`, `api_key_location` (`header` or `query`), `api_key_param_name` |
+| `basic` | `username`, `password` |
+| `customHeader` | `header_name`, `header_value` |
+
+URLs must be HTTPS; the server refuses plain HTTP except loopback in local
+development. Optional `draft_policy` controls whether the tool may run while
+Codeer prepares an AI Draft for a person to send: `auto` lets it run,
+`approval_required` never runs it there. Unset uses the server default for the
+tool kind; changing an existing HTTP tool's request resets it to
+`approval_required`. Any tool type can carry `draft_policy`.
+
+## Agent-level settings
+
+| Field | Meaning |
+| --- | --- |
+| `llm_model` | A `model_id` from `codeer model list --type text`. |
+| `llm_model_settings` | Per `model_id`: `temperature` (0–2), `top_p` (>0–1), `max_tokens` (≥1), `thinking` (`minimal`, `low`, `medium`, `high`, `xhigh`, for models that reason). Set `temperature` or `top_p`, not both. |
+| `suggested_questions` | At most 3, each ≤200 characters. |
+| `response_mode` | `ai`: the Agent answers. `human_only`: the Agent stays silent and people answer every message. |
+| `human_handoff` | `enabled`, `handoff_instructions` (when to hand off), `idle_timeout_minutes` (positive; minutes without a reply from the person before the Agent takes the conversation back). |
+| `ai_takeover_greeting` | What the Agent says when it takes a conversation back from a person; ≤1000 characters, empty for none. |
+| `output_presentation_policy` | `enable_output_presentations`, `allowed_presentation_kinds` (`citation_list`, `card_carousel`, `image_gallery`, `action_panel`, `list_digest`, `status_timeline`, `location_carousel`), `max_items_by_kind` (integer ≥1 per kind), `when_to_use_by_kind` (guidance ≤800 characters per kind). |
+| `skills` | Built-in skill IDs from `codeer agent skills`. |
+| `attachment_ids` | Files the Agent always has in context, at most 5. |
+
+Where human-handoff notifications go is a workspace notification setting, not
+an Agent field; read it with `codeer agent handoff-notifications --agent <id>`.
+`codeer agent templates` lists the Agent templates the UI offers and
+`--id <template-id>` shows one template's form.
 
 ## Human handoff versus Call Agent
 
@@ -214,5 +282,5 @@ Each tool instance has:
 ### Request Form field types
 
 Valid `type` values for form fields: `shortText`, `longText`, `number`,
-`dropdown`, `radio`, `checkbox`, `date`. Using invalid types (e.g. `"text"`,
+`dropdown`, `radio`, `checkbox`, `date`, `file`. Using invalid types (e.g. `"text"`,
 `"email"`, `"select"`) causes the UI to render blank.

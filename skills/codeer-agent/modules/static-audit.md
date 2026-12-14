@@ -156,7 +156,7 @@ and do not turn a repair idea into evidence that the finding is true.
 Record the exact target before comparing content:
 
 - agent ID and AgentHistory/version ID;
-- version number and status (`DRAFT`, `PUBLISHED`, or `ARCHIVED`);
+- version number and status (`DRAFT` or `PUBLISHED`);
 - intended eval selection (an explicit `--history` UUID resolved from a version
   read; do not leave `--latest` to choose the target when the run starts);
 - `response_mode`, model, system prompt, tools, handoff settings, and KB
