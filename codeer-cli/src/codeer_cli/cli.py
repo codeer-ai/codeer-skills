@@ -7,6 +7,7 @@
     codeer kb list|files|export|upload|node-rename|node-delete|faq-list|faq-get|faq-create|faq-update|faq-delete
     codeer eval list|label-list|label-create|label-update|label-delete|case-update|case-delete|evaluators|evaluator-create|evaluator-update|run|export|reconcile|cases-apply|rubrics|rubrics-apply
     codeer history list|get|conversations|ai-drafts|negative-feedback|create|send
+    codeer memory list|get|export
 """
 
 from __future__ import annotations
@@ -100,6 +101,13 @@ Use --out <path> for large raw artifacts; stdout defaults to compact summaries.
     try:
         from .commands import history as history_cmd
         history_cmd.register(sub)
+    except ImportError:
+        pass
+
+    try:
+        from .commands import memory as memory_cmd
+
+        memory_cmd.register(sub)
     except ImportError:
         pass
 

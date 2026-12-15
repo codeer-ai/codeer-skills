@@ -83,6 +83,11 @@ another route; open the matching widget so the user confirms the change:
 | Channels | `show_channels` (read with `list_channels`) |
 | Edit or delete one knowledge file | `read_knowledge_file`, then `show_knowledge_file_edit` / `show_knowledge_file_delete` |
 
+Customer memory is read-only here: `codeer memory list|get|export` reads the
+notebooks the Memory tool keeps for each customer of the current page's
+workspace (see [commands](reference/commands.md#codeer-memory-commands)).
+Nothing in Copilot changes memory; staff edit it on the customer's CRM page.
+
 `show_agent_proposal` takes `agent_id` (omit for a new Agent),
 `base_version_number` (the current draft), a `summary`, a `version_note` the user
 can edit, and `changes`: `name`, `description`, `llm_model`,

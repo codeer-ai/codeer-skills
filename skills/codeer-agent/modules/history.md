@@ -154,6 +154,22 @@ with `stream: true`. It only reports success after `response.completed`. If it
 times out, returns `response.failed`, or disconnects early, export and inspect
 the history before retrying because the turn may already have been persisted.
 
+### Read customer memory
+
+When the Agent has the Memory tool, what it remembered about a customer often
+explains a reply. In Copilot, read the customers of one History, or export many
+for a pattern across customers:
+
+```bash
+codeer memory list --history-id <history_id>
+codeer memory get <client_user_id>
+codeer memory export --dir sources/memory/<collection-id> --max-clients 200
+```
+
+Memory is the Agent's own notes and can be stale or wrong; treat it as evidence
+of what the Agent believed, not of what the customer said. Copilot cannot change
+it; recommend a CRM edit or an instruction change instead.
+
 ### Parallel partition protocol
 
 Use sub-agents only after Step 0 has fixed the analysis outcome, population,

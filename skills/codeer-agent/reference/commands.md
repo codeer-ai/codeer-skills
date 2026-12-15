@@ -124,6 +124,9 @@ passed status comes from exact run evidence, never a hand-written score table.
 | `codeer history negative-feedback` | Surface turns with negative feedback |
 | `codeer history conversations` | Read a specific conversation history |
 | `codeer history ai-drafts` | Export every paginated AI Draft lifecycle record returned for a History |
+| `codeer memory list` | List customers with memory (Copilot only), newest first, with file names and sizes |
+| `codeer memory get` | Print one customer's memory files with their text |
+| `codeer memory export` | Write many customers' memory files to a directory for analysis |
 
 ---
 
@@ -594,6 +597,35 @@ inspect `codeer history conversations <history_id>` before retrying. The write
 may already have created the turn.
 
 ---
+
+## `codeer memory` commands
+
+Agents with the Memory tool keep one Markdown notebook per customer: `MEMORY.md`
+(shown to the Agent at the start of each conversation) plus optional topic
+files. All Agents of a workspace share it. These commands read it and exist only
+inside Codeer Copilot, for the workspace of the page the user is on. Codeer
+refuses them (403) elsewhere, on workspaces the user cannot edit, and on
+workspaces that mask customer identity. Memory cannot be changed here; staff
+edit it on the customer's CRM page.
+
+| Command | Flags | Output |
+|---|---|---|
+| `codeer memory list` | `--search TEXT` (name, alias, email, external user ID or memory text), `--history-id ID` (customers in that History), `--limit` (default `50`, max `200`), `--offset`, `--out` | `{total, offset, clients[]}`; each client has `client_user_id`, `name`, `external_user_id`, `updated_at` and `files[]` of `{name, chars}`, no text |
+| `codeer memory get <client_user_id>` | `--file NAME`, `--out` | The customer and `files[]` of `{name, content, updated_at}`, `MEMORY.md` first |
+| `codeer memory export --dir DIR` | `--search`, `--history-id`, `--max-clients` (default `200`) | Writes `DIR/<client_user_id>/<file>` and `DIR/index.json`; prints counts |
+
+To analyze memory across customers, export it and read the files rather than
+printing each one:
+
+```bash
+codeer memory list --limit 20
+codeer memory export --dir sources/memory --max-clients 200
+```
+
+`--max-clients` bounds the export; raise it deliberately, and say how many
+customers the analysis covered. Memory is what Agents wrote, not verified fact:
+quote it as the Agent's notes. A memory tool step in a History records only
+which file changed, so read the file itself for its current text.
 
 ## `codeer eval run` flags
 

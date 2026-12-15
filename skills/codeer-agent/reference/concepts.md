@@ -185,7 +185,7 @@ Each agent can have up to 10 tool instances (max 5 Call Agent, max 1 Memory).
 | **Request Form** | Collect structured user input |
 | **HTTP Request** | Send/fetch data from external APIs |
 | **Payment** | Request approved payments before proceeding |
-| **Memory** | Remember stable user preferences across conversations |
+| **Memory** | Keep a Markdown notebook per customer, shared by the workspace's Agents and editable in CRM |
 | **Tabular Data** | Query one spreadsheet (CSV/XLSX or Google Sheet) |
 | **Text to Speech** | Speak replies with an ElevenLabs voice |
 
@@ -204,7 +204,7 @@ optional `name` and `invocation_instruction`; the type-specific fields follow.
 | `request_form` | `custom_form_schema` with `id`, `title`, `fields[]`. |
 | `http_request` | `http_request` config, below. |
 | `payment` | No type-specific fields. Available only when `codeer agent tool-availability` reports `payment.available`; `reason` says why not. |
-| `memory` | No type-specific fields. |
+| `memory` | No type-specific fields. The Agent appends, corrects, deletes, reads and searches the customer's notebook; `MEMORY.md` is shown at the start of each conversation. There is no memory without a customer, so Playground runs have none. Read it with `codeer memory`. |
 | `text2speech` | `text2speech`: `voice_id`, `model_id`, optional `language_code`, `output_format`, below. |
 
 #### Text to speech
